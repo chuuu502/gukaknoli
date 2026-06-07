@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>국악기 마을 탐험대 🏠</title>
+<style>
+:root {
+    --primary: #e67e22;
+    --bg-sky: #bae6fd; /* 더 맑고 귀여운 하늘색 */
+    --bg-ground: #ccfbf1; /* 부드러운 파스텔톤 초록 대지 */
+    --text-main: #4a3728;
+}
+
+body {
+    font-family: 'Malgun Gothic', sans-serif;
+    /* 하늘과 언덕이 만나는 귀여운 마을 배경 연출 */
+    background: linear-gradient(to bottom, 
+        #7dd3fc 0%, #bae6fd 35%, 
+        #a7f3d0 35%, #86efac 38%, 
+        #f0fdf4 45%, #bbf7d0 100%);
+    background-attachment: fixed;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    color: var(--text-main);
+    position: relative;
+}
+
+/* 첫 화면에만 움직이는 귀여운 뭉게구름과 마을 배경 요소 추가 */
+#home::before {
+    content: "☁️    ☁️        🌳   🏡   🌲   🏠   🌳";
+    position: fixed;
+    top: 15%;
+    left: 5%;
+    right: 5%;
+    font-size: 32px;
+    opacity: 0.7;
+    z-index: 0;
+    text-align: center;
+    letter-spacing: 20px;
+    pointer-events: none;
+}
+
+.screen {
+    display: none;
+    padding: 20px;
+    max-width: 800px;
+    margin: 40px auto;
+    position: relative;
+    z-index: 1;
+    animation: fadeIn 0.4s ease-in-out;
+}
+.screen.active { display: block; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 메인 타이틀을 동화책처럼 귀엽게 고쳤습니다 */
+h1 {
+    text-align: center;
+    font-size: 42px;
+    color: #4338ca;
+    text-shadow: -3px 0 #fff, 0 3px #fff, 3px 0 #fff, 0 -3px #fff, 3px 3px 5px rgba(0,0,0,0.15);
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #3730a3;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 8px 15px;
+    border-radius: 20px;
+    display: inline-block;
+    margin: 0 auto 30px auto;
+    display: table;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+/* 지도 영역을 실제 마을 울타리 느낌으로 변경 */
+.village-map {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 35px;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 8px solid #fde047; /* 노란색 예쁜 울타리 느낌 */
+    border-radius: 40px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+    backdrop-filter: blur(5px);
+}
+
+@media (max-width: 600px) {
+    .village-map { grid-template-columns: 1fr; }
+}
+
+/* 기지 버튼들을 귀여운 기와/초가집 형태로 리디자인 */
+.house-btn {
+    position: relative;
+    background: #ffffff;
+    border: 4px solid #f59e0b;
+    border-radius: 25px;
+    padding: 25px 20px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #d97706;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* 삼각 지붕 꾸미기 */
+.house-btn::before {
+    content: '';
+    position: absolute;
+    top: -24px;
+    width: 0; height: 0;
+    border-left: 70px solid transparent;
+    border-right: 70px solid transparent;
+    border-bottom: 24px solid #ea580c;
+}
+
+.house-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 0 #d97706;
+    background: #fffdf5;
+}
+
+.house-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 4px 0 #d97706;
+}
+
+.house-icon {
+    font-size: 50px;
+    margin-bottom: 12px;
+    z-index: 1;
+    filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.1));
+}
+
+.house-title {
+    font-size: 19px;
+    font-weight: bold;
+    color: #7c2d12;
+    z-index: 1;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* 성공 깃발 애니메이션 추가 */
+.flag {
+    position: absolute;
+    top: -45px;
+    right: 10px;
+    font-size: 36px;
+    transform: scale(0);
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 2;
+}
+.house-btn.clear .flag {
+    transform: scale(1) rotate(-15deg);
+    animation: flagWiggle 2s infinite ease-in-out 0.5s;
+}
+
+@keyframes flagWiggle {
+    0%, 100% { transform: rotate(-15deg) scale(1); }
+    50% { transform: rotate(-5deg) scale(1.1); }
+}
+
+.game-card {
+    background: white;
+    border-radius: 30px;
+    padding: 35px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+    border: 6px solid #fef08a;
+    text-align: center;
+}
+
+.choice {
+    width: 100%;
+    padding: 18px;
+    margin: 12px 0;
+    border: 3px solid #fef08a;
+    border-radius: 20px;
+    background: #fefce8;
+    font-size: 20px;
+    font-weight: bold;
+    color: #451a03;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    box-shadow: 0 4px 0 #fef08a;
+}
+.choice:hover { background: #fef9c3; transform: translateY(-2px); box-shadow: 0 6px 0 #fef08a; }
+.choice:active { transform: translateY(2px); box-shadow: 0 2px 0 #fef08a; }
+.choice.correct { background: #10b981 !important; color: white; border-color: #10b981; box-shadow: 0 4px 0 #059669; text-shadow: 1px 1px 0 rgba(0,0,0,0.2); }
+.choice.wrong { background: #ef4444 !important; color: white; border-color: #ef4444; box-shadow: 0 4px 0 #dc2626; text-shadow: 1px 1px 0 rgba(0,0,0,0.2); }
+
+.choice-ox-container { display: flex; gap: 20px; margin: 20px 0; }
+.choice-ox { flex: 1; font-size: 55px !important; padding: 20px 0 !important; }
+
+.statusBar {
+    background: #fef9c3;
+    padding: 10px 25px;
+    border-radius: 50px;
+    display: inline-block;
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 20px;
+    border: 2px solid #f59e0b;
+    color: #b45309;
+}
+
+audio { margin: 20px 0; width: 100%; max-width: 450px; }
+
+.nav-btn {
+    padding: 14px 32px;
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 20px;
+    background: #f59e0b;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #d97706;
+    margin: 5px;
+    transition: all 0.1s;
+}
+.nav-btn:hover { background: #d97706; }
+.nav-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d97706; }
+.nav-btn:disabled { background: #cbd5e1; box-shadow: 0 5px 0 #94a3b8; cursor: not-allowed; transform: none !important; }
+
+#goldBtn {
+    grid-column: span 2;
+    background: #a855f7;
+    border-color: #7e22ce;
+    color: white;
+    font-size: 22px;
+    box-shadow: 0 8px 0 #7e22ce;
+    margin-top: 15px;
+}
+#goldBtn::before { border-bottom-color: #7e22ce; }
+#goldBtn:hover { background: #9333ea; }
+#goldBtn:active { transform: translateY(4px); box-shadow: 0 4px 0 #7e22ce; }
+@media (max-width: 600px) { #goldBtn { grid-column: span 1; } }
+
+.score-board {
+    text-align: center; 
+    font-weight: bold; 
+    font-size: 20px; 
+    margin-top: 25px; 
+    color: #1e3a8a;
+    background: rgba(255,255,255,0.8);
+    display: table;
+    margin: 25px auto 0 auto;
+    padding: 10px 25px;
+    border-radius: 30px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen active">
+    <h1>🏡 국악기 마을 탐험대</h1>
+    <div class="subtitle">💬 "안녕 탐험가 친구들! 마을 기지들을 돌며 성공 깃발을 모아봐!"</div>
+    
+    <div class="village-map">
+        <button id="m1" class="house-btn" onclick="startMission(1)">
+            <span class="flag">🚩</span>
+            <div class="house-icon">⚖️</div>
+            <div class="house-title">첫 번째 기지<br>진실 혹은 거짓 (OX)</div>
+        </button>
+        <button id="m2" class="house-btn" onclick="startMission(2)">
+            <span class="flag">🚩</span>
+            <div class="house-icon">📂</div>
+            <div class="house-title">두 번째 기지<br>악기 분류소</div>
+        </button>
+        <button id="m3" class="house-btn" onclick="startMission(3)">
+            <span class="flag">🚩</span>
+            <div class="house-icon">🔍</div>
+            <div class="house-title">세 번째 기지<br>특징 연구소</div>
+        </button>
+        <button id="m4" class="house-btn" onclick="startMission(4)">
+            <span class="flag">🚩</span>
+            <div class="house-icon">🔊</div>
+            <div class="house-title">네 번째 기지<br>소리 음악당 (3문항)</div>
+        </button>
+        
+        <button id="goldBtn" class="house-btn" onclick="startGold()" disabled>
+            <div class="house-icon">✨</div>
+            <div class="house-title">🏆 대축제! 국악 골든벨 광장 열기</div>
+        </button>
+    </div>
+    
+    <div class="score-board">
+        ⭐ 우리가 모은 성공 깃발: <span id="done" style="color:#ef4444; font-size:24px;">0</span> / 4 개
+    </div>
+</div>
+
+<div id="quiz" class="screen">
+    <h2 id="missionTitle" style="text-align:center; color:#7c2d12;"></h2>
+    <div class="game-card">
+        <div class="statusBar">상황 확인 📌 문제 <span id="currentQNum">1</span> / <span id="totalQNum">5</span></div>
+        <p id="question" style="font-size: 24px; font-weight: bold; line-height: 1.6; color:#451a03;"></p>
+        
+        <div id="mediaArea"></div>
+        <div id="choices"></div>
+        
+        <p id="message" style="font-size: 22px; font-weight: bold; min-height: 30px; margin: 20px 0;"></p>
+        
+        <div style="margin-top: 25px;">
+            <button id="nextBtn" class="nav-btn" onclick="nextQuestion()" disabled>다음 단계로 ➡️</button>
+            <button class="nav-btn" style="background:#94a3b8; box-shadow: 0 5px 0 #64748b;" onclick="goHome()">🏠 마을 지도로</button>
+        </div>
+    </div>
+</div>
+
+<div id="gold" class="screen">
+    <h2 style="text-align:center; color:#6b21a8;">🏆 도전! 국악 골든벨 광장</h2>
+    <div class="game-card" style="border-color:#e9d5ff;">
+        <div class="statusBar" style="background:#f3e8ff; border-color:#a855f7; color:#6b21a8;">최종 관문 문제 <span id="goldQNum">1</span> / 5</div>
+        <p id="goldQuestion" style="font-size: 25px; font-weight: bold; color: #581c87; line-height: 1.6;"></p>
+        <div id="goldMediaArea"></div>
+        <div id="goldChoices"></div>
+        <p id="goldMsg" style="font-size: 22px; font-weight: bold; min-height: 30px; margin: 20px 0;"></p>
+        <button id="nextGoldBtn" class="nav-btn" style="background:#a855f7; box-shadow:0 5px 0 #7e22ce;" onclick="nextGold()" disabled>다음 문제로 ➡️</button>
+    </div>
+</div>
+
+<div id="result" class="screen">
+    <h1>🎉 마을 대축제 현장 🎉</h1>
+    <div class="game-card" style="border-color:#f9a8d4;">
+        <p style="font-size: 22px; font-weight: bold; color:#4c0519;">국악기 마을 탐험을 훌륭히 완수한 당신!</p>
+        <h2 id="rank" style="font-size: 36px; color: #db2777; margin: 25px 0; text-shadow: 1px 1px 0 #fff;"></h2>
+        <p id="finalScore" style="font-size: 20px; font-weight: bold; color:#4c0519; margin-bottom:30px;"></p>
+        <button class="nav-btn" style="background:#ec4899; box-shadow:0 5px 0 #be185d;" onclick="location.reload()">🔄 다시 탐험 시작하기</button>
+    </div>
+</div>
+
+<script>
+const missions = {
+    1: [
+        {q: "가야금은 줄을 활로 활발하게 문질러서 소리를 내는 현악기이다.", a: "X", c: ["O", "X"], isOx: true},
+        {q: "장구는 오른손과 왼손에 서로 다른 도구(채, 손바닥)를 쥐거나 사용하여 연주하는 악기이다.", a: "O", c: ["O", "X"], isOx: true},
+        {q: "대금과 피리는 모두 입으로 바람(입김)을 불어넣어서 소리를 만드는 관악기 가족이다.", a: "O", c: ["O", "X"], isOx: true},
+        {q: "거문고는 손가락이 아니라 '술대'라는 가는 대나무 채를 쥐고 줄을 내리치거나 뜯어서 연주한다.", a: "O", c: ["O", "X"], isOx: true},
+        {q: "사물놀이에 쓰이는 4가지 악기(꽹과리, 징, 장구, 북)는 모두 '관악기'에 해당한다.", a: "X", c: ["O", "X"], isOx: true}
+    ],
+    2: [
+        {q: "1. 가야금은 어느 분류에 속할까요?", a: "현악기", c: ["현악기", "관악기", "타악기"]},
+        {q: "2. 대금은 어느 분류에 속할까요?", a: "관악기", c: ["현악기", "관악기", "타악기"]},
+        {q: "3. 장구는 어느 분류에 속할까요?", a: "타악기", c: ["현악기", "관악기", "타악기"]},
+        {q: "4. 해금은 어느 분류에 속할까요?", a: "현악기", c: ["현악기", "관악기", "타악기"]},
+        {q: "5. 꽹과리는 어느 분류에 속할까요?", a: "타악기", c: ["현악기", "관악기", "타악기"]}
+    ],
+    3: [
+        {q: "줄을 뜯어서 연주하는 악기는?", a: "가야금", c: ["가야금", "해금", "대금"]},
+        {q: "활로 문질러서 소리를 내는 악기는?", a: "해금", c: ["피리", "해금", "대금"]},
+        {q: "주로 농악·사물놀이 등에서 리더 역할을 맡아 장단을 이끄는 악기는?", a: "꽹과리", c: ["꽹과리", "장구", "북"]},
+        {q: "대나무로 만든 관을 가로로 들고 부는 관악기는?", a: "대금", c: ["피리", "대금", "거문고"]},
+        {q: "오른손은 대나무 채로 채편을 치고, 왼손은 손바닥 또는 궁글채로 북편을 쳐 장단을 만드는 악기는?", a: "장구", c: ["북", "장구", "징"]}
+    ],
+    4: [
+        {q: "악기의 소리를 듣고 악기 이름을 맞혀보세요.", a: "해금", c: ["가야금", "해금", "대금"], audio: "Haegeum_10 (1).wav"},
+        {q: "악기의 소리를 듣고 악기 이름을 맞혀보세요.", a: "장구", c: ["북", "장구", "꽹과리"], audio: "Janggu_7.wav"},
+        {q: "악기의 소리를 듣고 악기 이름을 맞혀보세요.", a: "피리", c: ["피리", "대금", "태평소"], audio: "dang_piri_scale_66.wav"}
+    ]
+};
+
+const goldQs = [
+    {q: "두 줄 사이에 활을 넣어 문질러 연주하며 '국악기의 바이올린'이라 불리는 현악기는 무엇일까요?", a: "해금", c: ["가야금", "해금", "북"]},
+    {q: "전통 사물놀이 악기 중 '구름'을 상징하며 둥둥 우렁차고 든든하게 박자를 울리는 이 타악기는 무엇일까요?", a: "북", c: ["징", "북", "꽹과리"]},
+    {q: "바람을 불어넣어서 소리를 내는 세피리, 당피리, 향피리 등은 모두 어떤 종류의 악기일까요?", a: "관악기", c: ["현악기", "관악기", "타악기"]},
+    {q: "사물놀이의 시작을 알리는 신나고 쨍쨍거리는 이 놋쇠 악기의 소리는 무엇일까요?", a: "꽹과리", c: ["꽹과리", "징", "장구"], audio: "Kkwaenggwari_1_1.wav"},
+    {q: "줄이 12개이며, 오른손 손가락으로 줄을 뜯거나 튕겨서 청아한 소리를 내는 대표적인 가야 전통 악기는?", a: "가야금", c: ["가야금", "거문고", "해금"]}
+];
+
+let currentMission = 0; let idx = 0; let score = 0; let completed = new Set();
+
+function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function startMission(m) {
+    currentMission = m; idx = 0; score = 0;
+    show('quiz');
+    document.getElementById('missionTitle').innerText = "🏡 미션 " + m + " 기지 탐험 중";
+    document.getElementById('totalQNum').innerText = missions[currentMission].length;
+    loadQuestion();
+}
+
+function loadQuestion() {
+    let q = missions[currentMission][idx];
+    document.getElementById('currentQNum').innerText = idx + 1;
+    document.getElementById('question').innerText = q.q;
+    document.getElementById('message').innerText = "";
+    document.getElementById('nextBtn').disabled = true;
+
+    let mediaArea = document.getElementById('mediaArea');
+    mediaArea.innerHTML = "";
+
+    if (q.audio) {
+        mediaArea.innerHTML = `<center><audio controls src="${q.audio}"></audio></center>`;
+    }
+
+    let html = "";
+    if (q.isOx) {
+        html += `<div class="choice-ox-container">`;
+        q.c.forEach(ch => {
+            html += `<button class="choice choice-ox" onclick="checkAnswer(this, '${ch}')">${ch}</button>`;
+        });
+        html += `</div>`;
+    } else {
+        q.c.forEach(ch => {
+            html += `<button class="choice" onclick="checkAnswer(this, '${ch}')">${ch}</button>`;
+        });
+    }
+    document.getElementById('choices').innerHTML = html;
+}
+
+function checkAnswer(btn, ans) {
+    let q = missions[currentMission][idx];
+    let choices = document.querySelectorAll('#choices .choice');
+    if (document.getElementById('nextBtn').disabled === false) return;
+
+    if (ans === q.a) {
+        score++;
+        btn.classList.add('correct');
+        document.getElementById('message').innerHTML = "⭕ 정답이야! 대단한걸? 🎉";
+    } else {
+        btn.classList.add('wrong');
+        document.getElementById('message').innerHTML = "❌ 오답이야! 정답은 <b style='color:#059669'>" + q.a + "</b> 지롱!";
+        choices.forEach(c => {
+            if (c.innerText === q.a) c.classList.add('correct');
+        });
+    }
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function nextQuestion() {
+    idx++;
+    if (idx >= missions[currentMission].length) {
+        let passCut = currentMission === 4 ? 2 : 3;
+        let totalQ = missions[currentMission].length;
+        
+        if (score >= passCut) {
+            completed.add(currentMission);
+            document.getElementById('m' + currentMission).classList.add('clear');
+            alert(`🎖️ 야호! 기지 통과! 성공 깃발(🚩)을 무사히 꽂았어! (${score}/${totalQ} 달성)`);
+        } else {
+            alert(`🔒 아쉽다! 탈출 실패.. 깃발을 얻으려면 조금만 더 힘내봐! (다시 도전 가능)`);
+        }
+        document.getElementById('done').innerText = completed.size;
+        if (completed.size === 4) document.getElementById('goldBtn').disabled = false;
+        goHome();
+        return;
+    }
+    loadQuestion();
+}
+
+function goHome() { show('home'); }
+
+let gIdx = 0, gScore = 0;
+function startGold() { show('gold'); gIdx = 0; gScore = 0; loadGold(); }
+
+function loadGold() {
+    let q = goldQs[gIdx];
+    document.getElementById('goldQNum').innerText = gIdx + 1;
+    document.getElementById('goldQuestion').innerText = q.q;
+    document.getElementById('goldMsg').innerText = "";
+    document.getElementById('nextGoldBtn').disabled = true;
+
+    let mediaArea = document.getElementById('goldMediaArea');
+    mediaArea.innerHTML = "";
+    if (q.audio) { mediaArea.innerHTML = `<center><audio controls src="${q.audio}"></audio></center>`; }
+
+    let html = "";
+    q.c.forEach(ch => { html += `<button class="choice" onclick="goldAnswer(this, '${ch}')">${ch}</button>`; });
+    document.getElementById('goldChoices').innerHTML = html;
+}
+
+function goldAnswer(btn, ans) {
+    let q = goldQs[gIdx];
+    let choices = document.querySelectorAll('#goldChoices .choice');
+    if (document.getElementById('nextGoldBtn').disabled === false) return;
+
+    if (ans === q.a) {
+        gScore++; btn.classList.add('correct');
+        document.getElementById('goldMsg').innerText = "⭕ 우와아! 골든벨 실력자 인정! 장하다! 🎉";
+    } else {
+        btn.classList.add('wrong');
+        document.getElementById('goldMsg').innerText = "❌ 아쉽 아쉽! 정답은 [" + q.a + "] 이었어.";
+        choices.forEach(c => { if (c.innerText === q.a) c.classList.add('correct'); });
+    }
+    document.getElementById('nextGoldBtn').disabled = false;
+}
+
+function nextGold() {
+    gIdx++;
+    if (gIdx >= goldQs.length) {
+        show('result');
+        let rank = "🌱 국악기 마을 새싹 지킴이";
+        if (gScore >= 5) rank = "🏆 전설의 국악 대명인 (만점인간!)";
+        else if (gScore >= 4) rank = "🥇 상위 1% 전통 음악 고수";
+        else if (gScore >= 3) rank = "🥈 꼬마 국악 음악가";
+        document.getElementById('rank').innerText = rank;
+        document.getElementById('finalScore').innerText = `총 5개의 난관 중 ${gScore}개를 클리어했습니다!`;
+        return;
+    }
+    loadGold();
+}
+</script>
+</body>
+</html>
